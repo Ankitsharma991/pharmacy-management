@@ -102,6 +102,12 @@ STORAGES = {
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 
+# Vercel sets VERCEL=1. Its Python runtime has no collectstatic step, so serve the
+# admin's static files straight from the installed apps instead.
+if config("VERCEL", default=False, cast=bool):
+    STORAGES["staticfiles"]["BACKEND"] = "django.contrib.staticfiles.storage.StaticFilesStorage"
+    WHITENOISE_USE_FINDERS = True
+
 if not DEBUG:
     # Behind a proxy or platform load balancer that terminates HTTPS.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

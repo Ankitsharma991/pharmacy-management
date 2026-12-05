@@ -151,6 +151,33 @@ With `DEBUG=False`, Django trusts `X-Forwarded-Proto` from the platform's proxy 
 cookies as secure. WhiteNoise serves the admin's static files, so no separate static server is
 needed. Run `python manage.py check --deploy` to review the remaining security settings.
 
+### Vercel + Neon
+
+The repository includes `vercel.json`, which runs `config/wsgi.py` as a Python serverless
+function. Vercel sets `VERCEL=1`, so the admin's static files are served by WhiteNoise
+straight from the installed apps, and no `collectstatic` step is needed.
+
+1. Run `python manage.py migrate` against Neon once from your machine, using the direct host (without `-pooler`).
+2. In Vercel, import the GitHub repository and set **Root Directory** to `backend`.
+3. Add these environment variables in the Vercel project:
+
+   | Variable | Value |
+   |---|---|
+   | `SECRET_KEY` | a new long random key |
+   | `DEBUG` | `False` |
+   | `ALLOWED_HOSTS` | `.vercel.app` (or your domain) |
+   | `TIME_ZONE` | e.g. `Asia/Kathmandu` |
+   | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT` | from the Neon connection string |
+   | `DB_HOST` | Neon's **`-pooler`** host |
+   | `DB_SSLMODE` | `require` |
+   | `DB_POOLED` | `True` |
+   | `CORS_ALLOWED_ORIGINS` | the frontend's URL, e.g. `https://your-frontend.vercel.app` |
+   | `CSRF_TRUSTED_ORIGINS` | the backend's URL, e.g. `https://your-backend.vercel.app` |
+
+Serverless functions open a connection per request, which is why the API goes through Neon's
+pooler. Billing's row locks run inside one transaction, so they work through the pooler
+unchanged.
+
 ## Running tests
 
 ```bash
